@@ -136,7 +136,7 @@ class Database:
         rules = {"all": []}
         for label, rule in self.rules.items():
             if label == stop_label: break
-    
+
             # exclude requested rules
             if label[-3:] == "OLD" and exclude_OLD: continue
             if label[-3:] == "ALT" and exclude_ALT: continue
@@ -152,7 +152,7 @@ class Database:
             # collect rule
             rules[typecode].append(rule)
             rules["all"].append(rule)
-    
+
         return rules
 
 
@@ -184,7 +184,7 @@ def parse(fpath, max_rules=-1, last_rule=""):
                 #     db.print(start=-2)
                 #     print(f"token='{token}', label='{label}', tag='{current_tag}'")
                 #     print(statement)
-                #     input('..')    
+                #     input('..')
 
                 # skip comments
                 if token == "$(": in_comment = True

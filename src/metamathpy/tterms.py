@@ -75,6 +75,57 @@ class Term:
                 sub = compose(sub, c_sub)
             return sub
 
+def parse(tokens, syntax_rules, typecode):
+    """
+    tokens: token sequence to parse
+    syntax_rules[t]: list of syntax rules for type t
+    typecode: top-level type for token sequence
+    uses Earley-style parser
+    """
+
+    # init Earley parse states
+    S = [[] for _ in range(len(tokens)+1)]
+    for rule in syntax_rules[typecode]:
+        S[0].append((rule, 0, 0))
+
+    T = {} # term nodes
+
+    for k, S_k in enumerate(S):
+        i = 0
+        while i < len(S_k):
+            # get next state to process
+            (rule, current, origin) = S_k[i] # rule[:current] can explain tokens[origin:k] (?)
+            rtype = rule.consequent.tokens[0]
+            rtoks = rule.consequent.tokens[1:]
+
+            # check if parse succeeded
+            if (k, rtype, current, origin) == (len(tokens), typecode, len(rtoks), 0): return True
+
+            # continue parsing
+            if current < len(rtoks): # unfinished production
+                if rtoks[current] in rule.mandatory: # nonterminal
+                    # prediction operation
+                    t = rule.mandatory[rtoks[current]] # typecode of nonterminal
+                    for r in syntax_rules[t]:
+                        if (r, 0, k) not in S_k:
+                            S_k.append((r, 0, k))
+                else: # terminal
+                    # scanning operation
+                    if k < len(tokens) and rtoks[current] == tokens[k]:
+                        if (rule, current+1, origin) not in S[k+1]:
+                            S[k+1].append((rule, current+1, origin))
+            else:
+                # completion operation on (state, k)
+                for (r, c, j) in S[origin]:
+                    if c == len(r.consequent.tokens[1:]): continue
+                    tok = r.consequent.tokens[1:][c] # current token in r
+                    if tok in r.mandatory and r.mandatory[tok] == rtype and (r, c+1, j) not in S_k:
+                        S_k.append((r, c+1, j))
+
+            i += 1
+
+    return False
+
 if __name__ == "__main__":
 
     import src.metamathpy.setmm as ms
@@ -104,4 +155,44 @@ if __name__ == "__main__":
     # # print(rules["wff"]["wph"])
     # print(db.rules["wi"])
     # print(db.rules["wi"].mandatory)
+
+    print("parse tests:")
+    tests = [
+        ("ph", True, "wff"),
+        ("ps", True, "wff"),
+        ("( ph -> ps )", True, "wff"),
+        ("-. ph", True, "wff"),
+        ("-. ps", True, "wff"),
+        ("( ph -> ( ph -> ps ) )", True, "wff"),
+
+        ("ph -> ps", False, "wff"),
+        ("-.", False, "wff"),
+        ("( ph ->", False, "wff"),
+
+        ("A. x ph", True, "wff"),
+        ("A. x x = x", True, "wff"),
+        ("A. x -. x = x", True, "wff"),
+        ("A. x E. y x = y", True, "wff"),
+
+        ("A. x", False, "wff"),
+        ("A. x x =", False, "wff"),
+        ("A. x -. x", False, "wff"),
+        ("A. x E. y x y", False, "wff"),
+
+        ("( ph -> ( A. x x = x -> ps ) )", True, "wff"),
+        ("{ x | ph }", False, "wff"),
+        ("{ x | ph }", True, "class"),
+        ("A. x { x | ph } = { x | ph }", True, "wff"),
+
+    ]
+    db = ms.load_to("df-clab")
+    rules = db.rules_up_to("df-clab")
+    syntax_rules = {k: v for (k, v) in rules.items() if k not in ("|-", "all")}
+    # for v in syntax_rules.values():
+    #     for r in v: print(r)
+    for (s, t, tc) in tests:
+        tf = parse(s.split(), syntax_rules, tc)
+        print(s, t, tc)
+        assert t == tf
+    print("all passed")
 
