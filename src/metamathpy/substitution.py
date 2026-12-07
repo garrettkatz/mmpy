@@ -96,7 +96,7 @@ def pile_match_helper(vartoks, chunks, node, varfix, substitution):
                     # update substitution for current vartok and advance to next one
                     next_sub = substitution | {vartoks[0]: varfix}
                     yield from pile_match_helper(vartoks[1:], chunks[1:], descendent, (), next_sub)
-    
+
             # also try recursively appending each possible next token (if any) to varfix
             for (token, child) in node.children.items():
                 yield from pile_match_helper(vartoks, chunks, child, varfix + (token,), substitution)
