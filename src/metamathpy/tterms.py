@@ -30,7 +30,7 @@ class Term:
 
     def tokenize(self):
         if len(self.children) == 0: return self.prule.consequent.tokens[1:]
-        s = {v: c.tokenize() for (v,c) in zip(self.prule.mandatory.keys(), self.children)}
+        s = {v: "$n" if c is None else c.tokenize() for (v,c) in zip(self.prule.mandatory.keys(), self.children)}
         return self.prule.scheme.substitute(s)[1:]
 
     def __repr__(self, prefix=''):
