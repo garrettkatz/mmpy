@@ -27,11 +27,19 @@ class Term:
         self.typecode = typecode
         self.prule = prule
         self.children = children
+        # cache tokenization
+        self._tokens = None
 
     def tokenize(self):
-        if len(self.children) == 0: return self.prule.consequent.tokens[1:]
-        s = {v: "$n" if c is None else c.tokenize() for (v,c) in zip(self.prule.mandatory.keys(), self.children)}
-        return self.prule.scheme.substitute(s)[1:]
+        # cache on first request
+        if self._tokens is None:
+            if len(self.children) == 0:
+                self._tokens = self.prule.consequent.tokens[1:]
+            else:
+                s = {v: "$n" if c is None else c.tokenize() for (v,c) in zip(self.prule.mandatory.keys(), self.children)}
+                self._tokens = self.prule.scheme.substitute(s)[1:]
+
+        return self._tokens
 
     def __repr__(self, prefix=''):
         # c = '\n'.join([c.__repr__(prefix+' ') for c in self.children])
@@ -241,7 +249,8 @@ def main():
 
     ]
 
-    db = ms.load_all()
+    # db = ms.load_all()
+    db = ms.load_to("2p2e4")
     rules = db.rules_up_to("mathbox") # just focus on main set.mm
     syntax_rules = {k: v for (k, v) in rules.items() if k not in ("|-", "all")}
     for (s, t, tc) in tests:
