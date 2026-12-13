@@ -30,15 +30,22 @@ class Term:
         # cache tokenization
         self._tokens = None
 
-    def tokenize(self):
-        # cache on first request
+    def tokenize(self, clear=False):
+
+        # clear cache if requested
+        if clear: self._tokens = None
+
+        # retokenize if cache is cleared
         if self._tokens is None:
-            if len(self.children) == 0:
+            if self.prule is None:
+                self._tokens = (self.typecode,)
+            elif len(self.children) == 0:
                 self._tokens = self.prule.consequent.tokens[1:]
             else:
-                s = {v: "$n" if c is None else c.tokenize() for (v,c) in zip(self.prule.mandatory.keys(), self.children)}
+                s = {v: "$n" if c is None else c.tokenize(clear) for (v,c) in zip(self.prule.mandatory.keys(), self.children)}
                 self._tokens = self.prule.scheme.substitute(s)[1:]
 
+        # return cached result
         return self._tokens
 
     def __repr__(self, prefix=''):
@@ -46,8 +53,8 @@ class Term:
         # return f'{prefix}Term({self.typecode}, {self.prule.consequent.label},\n{c})'
         return f"'{str(self)}'"
 
-    def __str__(self):
-        return " ".join(self.tokenize())
+    def __str__(self, clear=False):
+        return " ".join(self.tokenize(clear))
 
     def substitute(self, substitution):
         """
