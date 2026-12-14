@@ -262,8 +262,9 @@ def lot_search_recurser(db, lots, trie_nodes, goal, step, pools, substs):
         # prune search branch if any pools depleted
         if len(new_step_pools) < len(branch_labels): continue
 
-        # before last step, expand current term node
-        if step + 1 < len(lots) and branch_labels[-1] != "$":
+        # before last step, expand current term node if not matching a rule variable
+        conc_label = branch_labels[-1]
+        if step + 1 < len(lots) and conc_label != "$" and db.rules[conc_label].consequent.tag != "$f$":
             term_node = lots[step].node()
             prule = term_node.prule = db.rules[branch_labels[-1]]
             term_node.children = tuple(tt.Term(tc, None) for tc in prule.mandatory.values())
@@ -279,11 +280,12 @@ def lot_search_recurser(db, lots, trie_nodes, goal, step, pools, substs):
         # recurse on next step
         new_substs = substs
         result = lot_search_recurser(db, lots, new_trie_nodes, goal, step+1, new_pools, new_substs)
+
         # stop if successful
         if result is not None: return result
 
         # undo expansions
-        if step + 1 < len(lots) and branch_labels[-1] != "$":
+        if step + 1 < len(lots) and branch_labels[-1] != "$" and db.rules[conc_label].consequent.tag != "$f$":
             lots[step].node().prule = None
             lots[step].node().children = ()
 
